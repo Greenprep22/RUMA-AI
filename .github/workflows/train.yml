@@ -7,11 +7,18 @@ on:
     paths:
       - "train.py"
       - "model.py"
+      - "app.py"
+      - "chat.py"
       - "ruma_training.jsonl"
       - "requirements.txt"
+      - ".github/workflows/train.yml"
 
 permissions:
   contents: write
+
+concurrency:
+  group: ruma-ai-training
+  cancel-in-progress: false
 
 jobs:
   train:
@@ -20,6 +27,8 @@ jobs:
     steps:
       - name: Get RUMA AI Code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install Python
         uses: actions/setup-python@v5
@@ -35,6 +44,11 @@ jobs:
         run: |
           python train.py
 
+      - name: Check Model Files
+        run: |
+          test -f ruma_output/ruma_model.pt
+          echo "RUMA AI model found."
+
       - name: Test RUMA AI
         run: |
           python -c "from app import create_database, load_neural_model, ruma_answer; create_database(); load_neural_model(); print(ruma_answer('Sannu'))"
@@ -43,9 +57,17 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add ruma_output/
-          git diff --cached --quiet || git commit -m "Save RUMA AI trained model"
-          git push
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Update RUMA AI trained model"
+          fi
+
+          git fetch origin main
+          git rebase origin/main
+
+          git push origin HEAD:main
 
       - name: Save Trained Model Artifact
         uses: actions/upload-artifact@v4
