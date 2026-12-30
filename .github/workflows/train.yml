@@ -35,6 +35,10 @@ jobs:
         run: |
           python train.py
 
+      - name: Test RUMA AI
+        run: |
+          python -c "from app import create_database, load_neural_model, ruma_answer; create_database(); load_neural_model(); print(ruma_answer('Sannu'))"
+
       - name: Save Model to Repository
         run: |
           git config user.name "github-actions[bot]"
