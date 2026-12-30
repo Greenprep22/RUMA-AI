@@ -10,6 +10,9 @@ on:
       - "ruma_training.jsonl"
       - "requirements.txt"
 
+permissions:
+  contents: write
+
 jobs:
   train:
     runs-on: ubuntu-latest
@@ -32,7 +35,15 @@ jobs:
         run: |
           python train.py
 
-      - name: Save Trained Model
+      - name: Save Model to Repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ruma_output/
+          git diff --cached --quiet || git commit -m "Save RUMA AI trained model"
+          git push
+
+      - name: Save Trained Model Artifact
         uses: actions/upload-artifact@v4
         with:
           name: ruma-ai-trained-model
